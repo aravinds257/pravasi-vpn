@@ -9,6 +9,18 @@ Route **JioHotstar, SonyLIV, Zee5, JioCinema, SBI/HDFC/ICICI/UPI, Income Tax e-F
 
 ---
 
+## Live Screenshots
+
+| Main Dashboard & Devices | Instant WireGuard QR Code |
+| --- | --- |
+| ![PravasiVPN Dashboard](docs/screenshots/dashboard.png) | ![PravasiVPN QR Modal](docs/screenshots/qr-modal.png) |
+
+| India Split-Tunnel Lab & Simulator | India Nodes & Strategy Comparison |
+| --- | --- |
+| ![India Split-Tunnel Lab](docs/screenshots/split-tunnel-lab.png) | ![India Nodes and Deploy](docs/screenshots/india-nodes.png) |
+
+---
+
 ## Live Browser Mode vs Self-Hosted Server Mode
 
 - **GitHub Pages Live Mode (`docs/`)**: Runs 100% locally in your browser using pure-JS RFC 7748 Curve25519/X25519 (`BigInt` Montgomery ladder), pure-JS ISO/IEC 18004 QR SVG generation, `localStorage`, and Cloudflare DNS-over-HTTPS (`DoH`) domain resolution. Private keys never leave your browser.
