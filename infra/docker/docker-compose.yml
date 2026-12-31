@@ -1,0 +1,18 @@
+services:
+  pravasi-vpn:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    container_name: pravasi-vpn
+    ports:
+      - "127.0.0.1:3420:3420"
+    volumes:
+      - pravasi-data:/app/data
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3420
+      - DB_PATH=/app/data/pravasi-vpn.db
+    restart: unless-stopped
+
+volumes:
+  pravasi-data:

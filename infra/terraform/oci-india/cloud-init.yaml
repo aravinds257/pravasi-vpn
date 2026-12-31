@@ -1,0 +1,38 @@
+#cloud-config
+package_update: true
+packages:
+  - wireguard
+  - wireguard-tools
+  - iptables
+  - iptables-persistent
+  - iproute2
+  - curl
+
+write_files:
+  - path: /etc/sysctl.d/99-pravasi-vpn.conf
+    permissions: '0644'
+    content: |
+      net.ipv4.ip_forward = 1
+      net.ipv6.conf.all.forwarding = 1
+      net.core.default_qdisc = fq
+      net.ipv4.tcp_congestion_control = bbr
+
+runcmd:
+  - sysctl --system
+  - mkdir -p /etc/wireguard && chmod 700 /etc/wireguard
+  - bash -c 'umask 077 && wg genkey | tee /etc/wireguard/server_private.key | wg pubkey > /etc/wireguard/server_public.key'
+  - bash -c 'EGRESS="$(ip -4 route show default | awk "{print \$5; exit}")"; PRIV="$(cat /etc/wireguard/server_private.key)"; cat <<EOF >/etc/wireguard/wg0.conf
+    [Interface]
+    Address = ${server_ip_cidr}
+    ListenPort = ${wireguard_port}
+    PrivateKey = $PRIV
+    MTU = 1380
+    SaveConfig = false
+    PostUp = iptables -I INPUT 1 -p udp --dport ${wireguard_port} -j ACCEPT; iptables -I FORWARD 1 -i %i -j ACCEPT; iptables -I FORWARD 1 -o %i -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT; iptables -t nat -A POSTROUTING -s ${tunnel_subnet} -o $EGRESS -j MASQUERADE; iptables -t mangle -A FORWARD -i %i -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu; iptables -t mangle -A FORWARD -o %i -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+    PostDown = iptables -D INPUT -p udp --dport ${wireguard_port} -j ACCEPT || true; iptables -D FORWARD -i %i -j ACCEPT || true; iptables -D FORWARD -o %i -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT || true; iptables -t nat -D POSTROUTING -s ${tunnel_subnet} -o $EGRESS -j MASQUERADE || true; iptables -t mangle -D FORWARD -i %i -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu || true; iptables -t mangle -D FORWARD -o %i -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu || true
+    EOF
+    chmod 600 /etc/wireguard/wg0.conf'
+  # OCI Ubuntu images include a default REJECT rule in INPUT; insert ACCEPT at position 1.
+  - iptables -I INPUT 1 -p udp --dport ${wireguard_port} -j ACCEPT
+  - netfilter-persistent save || true
+  - systemctl enable --now wg-quick@wg0

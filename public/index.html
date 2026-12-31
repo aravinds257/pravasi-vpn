@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="PravasiVPN — WireGuard control plane and India split-tunneling toolkit for NRIs living outside India." />
+  <title>PravasiVPN — WireGuard India Control Plane</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="7" fill="url(#pvGrad)" />
+            <path d="M14 6.5c3.5 2 6.5 2.3 6.5 2.3V14c0 4.3-2.9 6.6-6.5 7.8-3.6-1.2-6.5-3.5-6.5-7.8V8.8s3-.3 6.5-2.3Z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" />
+            <circle cx="14" cy="14" r="2.2" fill="#fff" />
+            <defs>
+              <linearGradient id="pvGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FF7A18" />
+                <stop offset="1" stop-color="#10B981" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">PravasiVPN</h1>
+          <p class="brand-subtitle">India WireGuard Control Plane for NRIs</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="node-picker-label" for="active-node-select">
+          <span class="sr-only">Active India Node</span>
+          <select id="active-node-select" class="select-input"></select>
+        </label>
+        <span id="node-status-pill" class="status-pill status-warn" aria-live="polite">Checking...</span>
+        <button id="btn-deploy-node" class="btn btn-secondary" type="button">Deploy Node</button>
+        <button id="btn-add-device" class="btn btn-primary" type="button">+ Add Device</button>
+        <button id="btn-theme-toggle" class="btn btn-icon" type="button" title="Toggle dark/light theme" aria-label="Toggle color theme">
+          <span id="theme-icon" aria-hidden="true">☀</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Onboarding Banner when selected node uses placeholder IP -->
+    <section id="placeholder-banner" class="onboarding-banner" hidden>
+      <div class="onboarding-text">
+        <strong>Action needed:</strong>
+        <span id="placeholder-banner-msg">This node is using a placeholder endpoint. Paste your real India VPS IP or DDNS hostname so generated QR codes connect immediately.</span>
+      </div>
+      <form id="quick-endpoint-form" class="quick-endpoint-form">
+        <input
+          id="quick-endpoint-input"
+          class="text-input"
+          type="text"
+          placeholder="e.g. 129.154.xx.xx or home-in.duckdns.org"
+          required
+          aria-label="Real India server IP or DDNS hostname"
+        />
+        <button class="btn btn-primary btn-sm" type="submit">Save IP</button>
+        <button id="btn-banner-deploy" class="btn btn-secondary btn-sm" type="button">1-Click Script</button>
+      </form>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+      <button class="tab is-active" role="tab" aria-selected="true" data-tab="devices" type="button">
+        Devices &amp; Configs
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="presets" type="button">
+        India Split-Tunnel Lab
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="nodes" type="button">
+        India Nodes &amp; Deploy
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="guides" type="button">
+        Client Setup Guides
+      </button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: Devices & Configs -->
+      <section id="tab-devices" class="tab-panel is-active" role="tabpanel">
+        <div class="stats-grid" id="summary-stats">
+          <article class="stat-card">
+            <span class="stat-label">Active Devices</span>
+            <strong class="stat-value" id="stat-active-devices">0</strong>
+            <span class="stat-hint" id="stat-total-devices">on selected node</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Exit Region</span>
+            <strong class="stat-value" id="stat-node-city">—</strong>
+            <span class="stat-hint" id="stat-node-region">—</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Subnet &amp; Port</span>
+            <strong class="stat-value mono" id="stat-node-subnet">—</strong>
+            <span class="stat-hint mono" id="stat-node-port">—</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Key Cryptography</span>
+            <strong class="stat-value">X25519 + PSK</strong>
+            <span class="stat-hint">RFC 7748 Curve25519 (local)</span>
+          </article>
+        </div>
+
+        <div class="section-header">
+          <div>
+            <h2>Devices on <span id="devices-node-name">India Node</span></h2>
+            <p class="section-sub">Scan the QR code in the official WireGuard app or download the <code>.conf</code> file. Disable any device to revoke it on next live sync.</p>
+          </div>
+          <div class="section-actions">
+            <button id="btn-show-all-peers" class="btn btn-secondary btn-sm" type="button">Filter: This Node</button>
+          </div>
+        </div>
+
+        <div id="devices-container" class="devices-grid"></div>
+        <div id="devices-empty" class="empty-state" hidden>
+          <p>No devices configured on this India node yet.</p>
+          <button id="btn-empty-add-device" class="btn btn-primary" type="button">+ Add Your First Device</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: India Split-Tunnel Lab -->
+      <section id="tab-presets" class="tab-panel" role="tabpanel" hidden>
+        <div class="section-header">
+          <div>
+            <h2>India Split-Tunneling Preset Packs</h2>
+            <p class="section-sub">Keep local foreign traffic (YouTube, Netflix, work Slack) blazing fast while routing only Indian OTT, UPI/banking, and gov.in portals through India.</p>
+          </div>
+        </div>
+
+        <div id="presets-catalog" class="presets-grid"></div>
+
+        <div class="lab-grid">
+          <article class="card">
+            <h3>Live Domain-to-CIDR Resolver</h3>
+            <p class="card-sub">Resolve any Indian website's current IPv4 addresses into <code>/32</code> CIDR entries to paste into custom split-tunnel rules.</p>
+            <form id="dns-resolve-form" class="stack-form">
+              <textarea
+                id="dns-domains-input"
+                class="textarea-input mono"
+                rows="3"
+                placeholder="incometax.gov.in, irctc.co.in, hotstar.com"
+              >incometax.gov.in, irctc.co.in, epfindia.gov.in</textarea>
+              <div class="form-row">
+                <button class="btn btn-primary btn-sm" type="submit">Resolve IPv4s</button>
+                <span id="dns-resolve-status" class="muted-text"></span>
+              </div>
+            </form>
+            <div id="dns-resolve-results" class="resolve-results"></div>
+          </article>
+
+          <article class="card">
+            <h3>Merged <code>AllowedIPs</code> Simulator</h3>
+            <p class="card-sub">Preview how selected presets and custom CIDRs merge into minimal WireGuard routes before creating a device.</p>
+            <div id="sim-preset-toggles" class="checkbox-pills"></div>
+            <label class="field-label" for="sim-platform-mode">Target Platform Mode</label>
+            <select id="sim-platform-mode" class="select-input">
+              <option value="universal">Universal CIDR (iOS / macOS / Windows / Router)</option>
+              <option value="android-app-split">Android App-Level Split-Tunnel (IncludedApplications)</option>
+            </select>
+            <label class="field-label" for="sim-custom-cidrs">Extra Custom CIDRs</label>
+            <input id="sim-custom-cidrs" class="text-input mono" type="text" placeholder="e.g. 103.21.244.0/22, 164.100.1.0/24" />
+            <div class="sim-actions">
+              <button id="btn-sim-preview" class="btn btn-secondary btn-sm" type="button">Simulate Routing Plan</button>
+              <span id="sim-qr-badge" class="status-pill status-neutral">Ready</span>
+            </div>
+            <pre id="sim-output" class="code-box mono">Select presets and click "Simulate Routing Plan".</pre>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 3: India Nodes & Deploy -->
+      <section id="tab-nodes" class="tab-panel" role="tabpanel" hidden>
+        <div class="section-header">
+          <div>
+            <h2>India Exit Nodes</h2>
+            <p class="section-sub">Mix a free cloud VPS (Mumbai/Hyderabad), a residential Raspberry Pi at home in India (best for Hotstar/SonyLIV), or a Singapore Virtual-India node.</p>
+          </div>
+          <div class="section-actions">
+            <button id="btn-add-node" class="btn btn-primary btn-sm" type="button">+ Add Node</button>
+          </div>
+        </div>
+
+        <div id="nodes-container" class="nodes-grid"></div>
+
+        <article class="card comparison-card">
+          <h3>India Node Strategy Comparison</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Option</th>
+                  <th>Est. Cost</th>
+                  <th>OTT / IPL Unblock</th>
+                  <th>Banking &amp; UPI</th>
+                  <th>CERT-In / Privacy Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Oracle Cloud Free Tier (Mumbai / Hyd)</strong></td>
+                  <td>₹0 / mo (Always Free)</td>
+                  <td>Good (some OTT flags DC IPs)</td>
+                  <td>Very Good (static IP)</td>
+                  <td>India DC; run minimal no-log WireGuard config</td>
+                </tr>
+                <tr>
+                  <td><strong>AWS Graviton t4g.nano (Mumbai)</strong></td>
+                  <td>~$3–4 / mo</td>
+                  <td>Good</td>
+                  <td>Very Good (Elastic IP)</td>
+                  <td>India DC; Terraform template in <code>infra/terraform/aws-mumbai</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Home Raspberry Pi (India Broadband)</strong></td>
+                  <td>~₹150 / yr electricity</td>
+                  <td><strong>Best</strong> (real residential ISP IP)</td>
+                  <td><strong>Best</strong> (looks like home)</td>
+                  <td>Private family exit node; check ISP for CGNAT</td>
+                </tr>
+                <tr>
+                  <td><strong>Virtual India (Singapore No-Log)</strong></td>
+                  <td>~$4–5 / mo</td>
+                  <td>Depends on IP reputation</td>
+                  <td>Mixed (some gov.in checks)</td>
+                  <td>Outside India jurisdiction; avoids local DC rules</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted-text mt-sm">
+            <strong>CERT-In 2022 Note:</strong> Commercial VPN providers operating physical servers in India face strict subscriber logging mandates. Self-hosting a personal/family WireGuard node gives you full control, zero third-party logs, and transparent routing.
+          </p>
+        </article>
+      </section>
+
+      <!-- TAB 4: Client Setup Guides -->
+      <section id="tab-guides" class="tab-panel" role="tabpanel" hidden>
+        <div class="section-header">
+          <div>
+            <h2>Client Setup Guides</h2>
+            <p class="section-sub">PravasiVPN outputs standard WireGuard <code>.conf</code> files that work directly with the free, open-source official WireGuard apps.</p>
+          </div>
+        </div>
+
+        <div class="guide-tabs" role="tablist" aria-label="Platform guides">
+          <button class="pill-tab is-active" data-guide="ios" type="button">iOS (iPhone / iPad)</button>
+          <button class="pill-tab" data-guide="android" type="button">Android (App Split-Tunnel)</button>
+          <button class="pill-tab" data-guide="macos" type="button">macOS</button>
+          <button class="pill-tab" data-guide="windows" type="button">Windows</button>
+          <button class="pill-tab" data-guide="router" type="button">Home Router / Apple TV</button>
+        </div>
+
+        <div id="guide-content" class="card guide-body"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>PravasiVPN — Built with Node.js X25519, SQLite, pure-JS ISO/IEC 18004 QR, and WireGuard</span>
+      <span>Zero third-party analytics • Keys stay on your machine</span>
+    </footer>
+  </div>
+
+  <!-- MODAL: Add / Edit Device -->
+  <dialog id="modal-device" class="modal">
+    <form id="device-form" method="dialog" class="modal-inner">
+      <div class="modal-header">
+        <h3 id="modal-device-title">Add Device</h3>
+        <button class="btn-close" data-close-modal="modal-device" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="device-edit-id" />
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Device Name</span>
+            <input id="device-name" class="text-input" type="text" placeholder="e.g. Arjun's iPhone 16" required maxlength="64" />
+          </label>
+          <label class="field">
+            <span>Owner Label</span>
+            <input id="device-owner" class="text-input" type="text" placeholder="e.g. Personal / Mom" maxlength="48" value="Personal" />
+          </label>
+        </div>
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Device Type</span>
+            <select id="device-type" class="select-input">
+              <option value="phone">Phone</option>
+              <option value="laptop">Laptop</option>
+              <option value="desktop">Desktop</option>
+              <option value="tablet">Tablet</option>
+              <option value="tv">Smart TV / Fire TV / Apple TV</option>
+              <option value="router">Home Router</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>India Exit Node</span>
+            <select id="device-node-id" class="select-input"></select>
+          </label>
+        </div>
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Routing Mode</span>
+            <select id="device-routing-mode" class="select-input">
+              <option value="split">India Split-Tunnel (Recommended)</option>
+              <option value="full">Full India Tunnel (0.0.0.0/0)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Platform Mode</span>
+            <select id="device-platform-mode" class="select-input">
+              <option value="universal">Universal CIDR (All OSes)</option>
+              <option value="android-app-split">Android App-Level Split-Tunnel</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="device-android-warning" class="inline-note note-warn" hidden>
+          <strong>Android-only config:</strong> Emits <code>IncludedApplications</code> with <code>AllowedIPs = 0.0.0.0/0, ::/0</code> so Android routes all CDN edge IPs strictly for your selected Indian apps. Do not import into iOS/macOS/Windows.
+        </div>
+
+        <div id="device-split-section">
+          <span class="field-label">India Split-Tunnel Presets</span>
+          <div id="device-preset-boxes" class="preset-checklist"></div>
+
+          <label class="field mt-sm">
+            <span>Extra Custom CIDRs (optional, comma or newline separated)</span>
+            <textarea id="device-custom-cidrs" class="textarea-input mono" rows="2" placeholder="e.g. 164.100.0.0/16, 103.21.244.0/22"></textarea>
+          </label>
+        </div>
+
+        <div id="device-error" class="inline-note note-error" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="modal-device" type="button">Cancel</button>
+        <button id="device-submit-btn" class="btn btn-primary" type="submit">Create Device &amp; Keys</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: QR Code & Config -->
+  <dialog id="modal-qr" class="modal modal-wide">
+    <div class="modal-inner">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-qr-title">Device QR Code &amp; Config</h3>
+          <p id="modal-qr-sub" class="muted-text"></p>
+        </div>
+        <button class="btn-close" data-close-modal="modal-qr" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="qr-warning" class="inline-note note-warn" hidden></div>
+        <div class="qr-layout">
+          <div class="qr-preview-pane">
+            <div id="qr-svg-frame" class="qr-frame" aria-live="polite">
+              <span class="muted-text">Generating QR…</span>
+            </div>
+            <p id="qr-meta" class="muted-text qr-meta"></p>
+            <p class="muted-text qr-tip">Open WireGuard app → <strong>+</strong> → <strong>Create from QR code</strong></p>
+          </div>
+          <div class="qr-config-pane">
+            <div class="code-toolbar">
+              <span class="mono muted-text" id="qr-filename">config.conf</span>
+              <div class="code-toolbar-actions">
+                <button id="btn-copy-config" class="btn btn-secondary btn-sm" type="button">Copy</button>
+                <a id="btn-download-config" class="btn btn-primary btn-sm" href="#" download>Download .conf</a>
+              </div>
+            </div>
+            <pre id="qr-config-text" class="code-box mono"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Add / Edit Node -->
+  <dialog id="modal-node" class="modal">
+    <form id="node-form" method="dialog" class="modal-inner">
+      <div class="modal-header">
+        <h3 id="modal-node-title">Add India Exit Node</h3>
+        <button class="btn-close" data-close-modal="modal-node" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="node-edit-id" />
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Node Name</span>
+            <input id="node-name" class="text-input" type="text" placeholder="e.g. Hyderabad OCI Free" required maxlength="80" />
+          </label>
+          <label class="field">
+            <span>Provider</span>
+            <select id="node-provider" class="select-input">
+              <option value="oci">Oracle Cloud (OCI)</option>
+              <option value="aws">AWS Graviton (ap-south-1)</option>
+              <option value="residential-pi">Home Raspberry Pi (Residential)</option>
+              <option value="custom">Custom VPS / Virtual India</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>City</span>
+            <input id="node-city" class="text-input" type="text" placeholder="e.g. Hyderabad" required maxlength="60" />
+          </label>
+          <label class="field">
+            <span>Region Code</span>
+            <input id="node-region" class="text-input mono" type="text" placeholder="e.g. ap-hyderabad-1" required maxlength="40" />
+          </label>
+        </div>
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Public IP or DDNS Hostname</span>
+            <input id="node-endpoint" class="text-input mono" type="text" placeholder="e.g. 129.154.xx.xx" required />
+          </label>
+          <label class="field">
+            <span>WireGuard UDP Port</span>
+            <input id="node-port" class="text-input mono" type="number" min="1" max="65535" value="51820" required />
+          </label>
+        </div>
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Tunnel Subnet (CIDR)</span>
+            <input id="node-subnet" class="text-input mono" type="text" value="10.94.0.0/24" required />
+          </label>
+          <label class="field">
+            <span>MTU</span>
+            <input id="node-mtu" class="text-input mono" type="number" min="1280" max="1500" value="1380" required />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>DNS Servers</span>
+          <input id="node-dns" class="text-input mono" type="text" value="1.1.1.1, 8.8.8.8" />
+        </label>
+
+        <label class="checkbox-inline">
+          <input id="node-virtual" type="checkbox" />
+          <span>Virtual India node (physically hosted outside India, e.g. Singapore)</span>
+        </label>
+
+        <div id="node-error" class="inline-note note-error" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="modal-node" type="button">Cancel</button>
+        <button id="node-submit-btn" class="btn btn-primary" type="submit">Save Node</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: Deploy / Server Config -->
+  <dialog id="modal-deploy" class="modal modal-wide">
+    <div class="modal-inner">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-deploy-title">Deploy Node &amp; Server Config</h3>
+          <p id="modal-deploy-sub" class="muted-text"></p>
+        </div>
+        <button class="btn-close" data-close-modal="modal-deploy" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-tabs">
+          <button class="pill-tab is-active" data-deploy-tab="deploy-script" type="button">1-Click Bootstrap Script</button>
+          <button class="pill-tab" data-deploy-tab="server-config" type="button">wg0.conf</button>
+          <button class="pill-tab" data-deploy-tab="sync-script" type="button">Live Peer Sync (wg syncconf)</button>
+        </div>
+        <div class="code-toolbar mt-sm">
+          <span class="mono muted-text" id="deploy-filename">deploy-node.sh</span>
+          <div class="code-toolbar-actions">
+            <button id="btn-copy-deploy" class="btn btn-secondary btn-sm" type="button">Copy</button>
+            <a id="btn-download-deploy" class="btn btn-primary btn-sm" href="#" download>Download</a>
+          </div>
+        </div>
+        <pre id="deploy-code-text" class="code-box code-box-tall mono"></pre>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

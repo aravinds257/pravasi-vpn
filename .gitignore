@@ -1,0 +1,21 @@
+# Local database & runtime state
+data/*.db
+data/*.db-*
+data/*.sqlite
+data/*.sqlite-*
+.env
+.env.*
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS
+.DS_Store
+
+# Terraform local state
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+!**/*.tfvars.example
